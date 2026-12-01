@@ -1,0 +1,56 @@
+@startuml
+' Ae5 | Sistema de Facturación | SEQ02 – CU02 Consultar factura
+' Origen: Ae3 CU02, RF04 y RF09. Consulta sin modificaciones de datos.
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #75203C
+  LifeLineBorderColor #9898A2
+  LifeLineBackgroundColor #F9F4F6
+  ParticipantBorderColor #75203C
+  ParticipantBackgroundColor #F9F4F6
+  ActorBorderColor #75203C
+  ActorBackgroundColor #F9F4F6
+  GroupBorderColor #75203C
+  GroupBackgroundColor #FFF9FB
+}
+
+actor "Administración/contabilidad" as A05
+boundary "InterfazConsultaFactura" as IC
+control "ServicioConsultaFactura" as SC
+entity "UsuarioSistema" as US
+entity "Factura" as F
+
+note over A05, IC
+  El criterio puede ser número, cliente o fecha.
+  La factura emitida debe permanecer inalterada.
+end note
+
+A05 -> IC : solicitarConsulta(criterio)
+IC -> SC : verificarPermiso()
+SC -> US : tienePermiso()
+US --> SC : resultadoAutorizacion
+
+alt usuario autorizado
+  IC -> SC : consultarFactura()
+  alt factura encontrada
+    SC --> IC : facturaEncontrada
+    SC -> F : obtenerDesglose()
+    F --> SC : desgloseValores
+    SC --> IC : mostrarDatosFactura(desglose)
+    IC --> A05 : presentarFactura()
+  else factura no encontrada
+    SC --> IC : sinResultados()
+    IC --> A05 : informarSinResultados()
+  end
+else acceso no autorizado
+  SC --> IC : accesoDenegado()
+  IC --> A05 : informarAccesoDenegado()
+end
+
+note over SC, F
+  Consulta únicamente de lectura:
+  no se alteran subtotal, impuestos,
+  descuentos ni total emitidos.
+end note
+@enduml

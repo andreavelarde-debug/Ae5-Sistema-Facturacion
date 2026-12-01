@@ -1,0 +1,65 @@
+@startuml
+' Ae5 - Sistema de Facturación | SEQ01 - CU01 Registrar venta
+' Diseñado a partir de CU01, RF01 y RF08 del incremento Ae3
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #75203C
+  LifeLineBorderColor #9898A2
+  LifeLineBackgroundColor #F9F4F6
+  ParticipantBorderColor #75203C
+  ParticipantBackgroundColor #F9F4F6
+  ActorBorderColor #75203C
+  ActorBackgroundColor #F9F4F6
+  GroupBorderColor #75203C
+  GroupBackgroundColor #FFF9FB
+}
+
+actor "Vendedor/cajero" as V
+boundary "InterfazVenta" as UI
+control "ServicioFacturacion" as SF
+entity Producto as P
+entity Venta as VE
+entity DetalleVenta as DV
+entity Factura as F
+
+note over V, SF
+  Precondición: vendedor autenticado; cliente y productos
+  disponibles o identificables para la operación.
+end note
+
+V -> UI : ingresarDatos(cliente, productos, cantidades)
+UI -> SF : validarVenta()
+loop por cada producto de la venta
+  SF -> P : obtenerPrecio()
+  P --> SF : precioUnitario
+  SF -> VE : agregarDetalle()
+  VE -> DV : calcularImporte()
+  DV --> VE : importe
+end
+SF -> VE : calcularSubtotal()
+VE --> SF : subtotal
+SF -> VE : validarDatosObligatorios()
+VE --> SF : resultadoValidacion
+
+alt datos válidos
+  SF --> UI : presentarResumen()
+  UI --> V : mostrarValores()
+  V -> UI : confirmarVenta()
+  UI -> SF : registrarVenta()
+  SF -> VE : confirmar()
+  SF -> SF : generarFactura()
+  SF -> F : emitir()
+  F --> SF : facturaEmitida(numero, valores)
+  SF --> UI : ventaConfirmada(factura)
+  UI --> V : mostrarFactura()
+else datos incompletos o incorrectos
+  SF --> UI : informarCamposInvalidos()
+  UI --> V : solicitarCorreccion()
+end
+
+note over SF, F
+  Al emitir: numero de factura unico y valores consistentes.
+  Descuentos especiales (RF05) fuera de este incremento.
+end note
+@enduml

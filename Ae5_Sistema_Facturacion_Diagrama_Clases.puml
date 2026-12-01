@@ -1,0 +1,103 @@
+@startuml
+' Ae5 - Sistema de Facturación, diagrama de clases (propuesta de diseño)
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+skinparam class {
+  BackgroundColor #FCFCFD
+  BorderColor #75203C
+  ArrowColor #555A66
+  FontName Arial
+  FontSize 13
+}
+skinparam packageStyle rectangle
+hide empty members
+
+package "Entidades del dominio" {
+  class Cliente {
+    - idCliente: Long
+    - identificacion: String
+    - nombre: String
+    - direccion: String
+    - telefono: String
+    --
+    + actualizarDatos(): void
+    + obtenerIdentificacion(): String
+  }
+  class Producto {
+    - idProducto: Long
+    - codigo: String
+    - nombre: String
+    - precioUnitario: Decimal
+    --
+    + actualizarDatos(): void
+    + obtenerPrecio(): Decimal
+  }
+  class Venta {
+    - idVenta: Long
+    - fechaVenta: DateTime
+    - estado: EstadoVenta
+    --
+    + agregarDetalle(): void
+    + validarDatosObligatorios(): boolean
+    + calcularSubtotal(): Decimal
+    + confirmar(): void
+  }
+  class DetalleVenta {
+    - idDetalle: Long
+    - cantidad: int
+    - precioUnitarioVenta: Decimal
+    --
+    + calcularImporte(): Decimal
+  }
+  class Factura {
+    - numeroFactura: String
+    - fechaEmision: DateTime
+    - subtotal: Decimal
+    - impuestos: Decimal
+    - descuentos: Decimal
+    - total: Decimal
+    --
+    + emitir(): void
+    + obtenerDesglose(): Desglose
+  }
+  class UsuarioSistema {
+    - idUsuario: Long
+    - nombreUsuario: String
+    - rol: String
+    - estado: String
+    --
+    + tienePermiso(): boolean
+  }
+}
+
+package "Servicios de aplicación" {
+  class ServicioFacturacion <<control>> {
+    + registrarVenta(): Venta
+    + validarVenta(): boolean
+    + generarFactura(): Factura
+  }
+  class ServicioConsultaFactura <<control>> {
+    + consultarFactura(): Factura
+    + verificarPermiso(): boolean
+  }
+}
+
+Cliente "1" -- "0..*" Venta : realiza
+Venta "1" *-- "1..*" DetalleVenta : contiene
+Producto "1" -- "0..*" DetalleVenta : corresponde
+Venta "1" -- "0..1" Factura : origina
+UsuarioSistema "1" -- "0..*" Venta : registra
+
+ServicioFacturacion ..> Venta : coordina
+ServicioFacturacion ..> Factura : genera
+ServicioConsultaFactura ..> Factura : consulta
+ServicioConsultaFactura ..> UsuarioSistema : verifica permiso
+
+note bottom of Factura
+  Descuentos: valor registrado
+  si corresponde; RF05 queda
+  fuera del alcance de Ae5.
+end note
+@enduml
